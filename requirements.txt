@@ -1,0 +1,5 @@
+# Python packages for the exercise scripts and the analysis tools (the ROS 2 nodes use the apt packages)
+numpy
+matplotlib
+tqdm
+pytest
