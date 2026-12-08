@@ -5,9 +5,13 @@ from sensor_msgs.msg import LaserScan  # type: ignore
 from std_msgs.msg import String  # type: ignore
 import numpy as np
 import math
-from tf_transformations import euler_from_quaternion  # type: ignore
 from nav_msgs.msg import Odometry  # type: ignore
 
+
+
+def yaw_from_quaternion(q):
+    """Yaw [rad] of a geometry_msgs Quaternion (replaces tf_transformations, which is not a dependency of the package)."""
+    return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
 
 class WallFollower(Node):
     def __init__(self):
@@ -39,7 +43,7 @@ class WallFollower(Node):
 
     def odom_callback(self, msg):
         q = msg.pose.pose.orientation
-        (_, _, yaw) = euler_from_quaternion([q.x, q.y, q.z, q.w])
+        yaw = yaw_from_quaternion(q)
         self.yaw = yaw
 
     def scan_callback(self, msg):
@@ -52,7 +56,7 @@ class WallFollower(Node):
         new_target = self.target_yaw + math.pi / 2
         self.target_yaw = self.normalize_angle(new_target)
         
-        self.get_logger().info(f"Target incrementato. Nuovo Target: {self.target_yaw:.2f} rad")
+        self.get_logger().info(f"New target: {self.target_yaw:.2f} rad")
 
 
     def main_control_loop(self):
@@ -76,7 +80,7 @@ class WallFollower(Node):
                     self.target_initialized = True
                 self.state = 'BRAKING' 
                 self.braking_start_time = current_time 
-                self.get_logger().warn(f"Muro a {front_min:.2f}m. Target: {self.target_yaw:.2f} rad. Inizio svolta.")
+                self.get_logger().warn(f"Wall at {front_min:.2f} m. Target: {self.target_yaw:.2f} rad. Turning.")
                 cmd.data = "stop" 
             else:
                 cmd.data = "forward"
@@ -88,6 +92,7 @@ class WallFollower(Node):
                 cmd.data = "stop"
             else:
                 self.state = 'TURNING'
+                cmd.data = "stop"   # was left empty: move.py warned "Unknown command" on every turn
                 self.get_logger().info('BRAKING finished. Starting TURNING.')
                 
         elif self.state == 'TURNING':
@@ -105,7 +110,7 @@ class WallFollower(Node):
             else:
                 self.state = 'FORWARD'
                 cmd.data = "forward"
-                self.get_logger().warn("Rotazione di 90° completata -> FORWARD.")
+                self.get_logger().warn("90 deg turn completed -> FORWARD.")
 
         self.cmd_pub.publish(cmd)
 

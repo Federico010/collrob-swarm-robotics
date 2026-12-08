@@ -5,9 +5,13 @@ from sensor_msgs.msg import LaserScan  # type: ignore
 from std_msgs.msg import String  # type: ignore
 import numpy as np
 import math
-from tf_transformations import euler_from_quaternion  # type: ignore
 from nav_msgs.msg import Odometry  # type: ignore
 
+
+
+def yaw_from_quaternion(q):
+    """Yaw [rad] of a geometry_msgs Quaternion (replaces tf_transformations, which is not a dependency of the package)."""
+    return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
 
 class CleaningRobot(Node):
     def __init__(self):
@@ -47,7 +51,7 @@ class CleaningRobot(Node):
     def odom_callback(self, msg):
         # Extract pose and yaw angle from Odometry message
         q = msg.pose.pose.orientation
-        (_, _, yaw) = euler_from_quaternion([q.x, q.y, q.z, q.w])
+        yaw = yaw_from_quaternion(q)
         self.yaw = yaw
         self.current_x = msg.pose.pose.position.x
         self.current_y = msg.pose.pose.position.y
