@@ -1,7 +1,4 @@
-# Collective Robotics
-#### *Code by Daniele Petrini and Federico Urbini*
-
-## Exercise Sheet 2
+# collrob — behaviour-based robots in Gazebo (exercise sheet 2)
 
 This repository contains the solution for Exercise Sheet 2: **Behavior-based robotics and collective behaviors**.
 All the code is organized inside a single ROS 2 package called collrob, created to manage nodes, launch files, robot descriptions, worlds, and configuration files using the standard ROS 2 workflow with package.xml and CMakeLists.txt.
@@ -43,5 +40,9 @@ To run the swarm:
 ros2 launch collrob swarm.launch.py
 ~~~
 
-### Limitations
-Due to computational limitations, the swarm simulation with 20 robots caused crashes and performance issues on our machine. For this reason, the full swarm behavior could not be reliably demonstrated, although the logic implemented in the code is complete and consistent with the tutorial requirements.
+### Limitations (original text) and what changed
+
+*"Due to computational limitations, the swarm simulation with 20 robots caused crashes and performance issues on our
+machine."* The re-test in simulation found the causes; see the main README of the repository. The swarm now runs with
+20 robots in one process (`control/swarm_runner.py`), with working lidars. `HEADLESS=1` runs any launch file without a
+Gazebo window.
