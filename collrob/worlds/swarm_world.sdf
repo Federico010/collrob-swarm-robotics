@@ -1,6 +1,12 @@
 <?xml version="1.0" ?>
 <sdf version="1.7">
   <world name="swarm_world">
+    <!-- Declaring any plugin replaces the default systems, so they are all listed. ONE Sensors system renders the 20 lidars
+         (it used to be loaded by every robot model). Its engine follows IGN_GAZEBO_RENDER_ENGINE (ogre, or ogre2 headless). -->
+    <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+    <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+    <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+    <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors"/>
 
     <gravity>0 0 -9.81</gravity>
 

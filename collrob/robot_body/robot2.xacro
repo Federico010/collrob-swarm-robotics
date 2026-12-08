@@ -43,7 +43,7 @@
   <joint name="right_wheel_joint" type="continuous"><parent link="base_link"/><child link="right_wheel"/><origin xyz="0 -0.2 0.1"/><axis xyz="0 1 0"/></joint>
 
   <gazebo>
-    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"/>
+    <!-- the Sensors system is loaded once by the world (worlds/swarm_world.sdf), not once per robot -->
     <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
       <left_joint>left_wheel_joint</left_joint>
       <right_joint>right_wheel_joint</right_joint>
@@ -55,7 +55,7 @@
   </gazebo>
 
   <gazebo reference="base_link">
-    <sensor name="laser" type="lidar"> <pose>0 0 0.35 0 0 0</pose>
+    <sensor name="laser" type="gpu_lidar">  <!-- "lidar" is not implemented in Gazebo Fortress: no sensor, no scan --> <pose>0 0 0.35 0 0 0</pose>
       <update_rate>10</update_rate>
       <ray>
         <scan>
