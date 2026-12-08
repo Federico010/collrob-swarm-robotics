@@ -44,6 +44,9 @@ def main():
         ex.spin()
     except KeyboardInterrupt:
         pass
+    except Exception:
+        if rclpy.ok():   # a timer publishing after Ctrl-C / launch shutdown: expected, exit quietly
+            raise
     finally:
         for node in nodes + [cfg]:
             node.destroy_node()

@@ -106,9 +106,17 @@ class CollisionAvoidance(Node):
 def main():
     rclpy.init()
     node = CollisionAvoidance()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    except Exception:
+        if rclpy.ok():   # errors after Ctrl-C / launch shutdown are expected: exit quietly
+            raise
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 if __name__ == "__main__":
     main()
