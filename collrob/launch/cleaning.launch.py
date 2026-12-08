@@ -9,7 +9,10 @@ from launch_ros.actions import Node  # type: ignore
 
 def generate_launch_description():
 
-    os.environ["IGN_GAZEBO_RENDER_ENGINE"] = "ogre"
+    # HEADLESS=1: Gazebo server only, the lidars rendered off-screen (EGL, ogre2), e.g. in a container or over SSH
+    headless = os.environ.get("HEADLESS", "0") == "1"
+    render_engine = "ogre2" if headless else "ogre"
+    os.environ["IGN_GAZEBO_RENDER_ENGINE"] = render_engine
 
     pkg_share = get_package_share_directory('collrob')
     bridge_params = os.path.join(pkg_share, 'config', 'gz_bridge.yaml')
@@ -38,11 +41,12 @@ def generate_launch_description():
             "ign", "gazebo",
             "-r",
             "-v", "3",
+            *(["-s", "--headless-rendering"] if headless else []),
             world_path
         ],
         output="screen",
         additional_env={
-            "IGN_GAZEBO_RENDER_ENGINE": "ogre",
+            "IGN_GAZEBO_RENDER_ENGINE": render_engine,
             "GZ_SIM_RESOURCE_PATH": gz_resource_path
         }
     )
@@ -103,7 +107,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         SetEnvironmentVariable("GZ_SIM_RESOURCE_PATH", gz_resource_path),
-        SetEnvironmentVariable("IGN_GAZEBO_RENDER_ENGINE", "ogre"),
+        SetEnvironmentVariable("IGN_GAZEBO_RENDER_ENGINE", render_engine),
         gz_launch,
         spawn_robot,
         ros_gz_bridge,

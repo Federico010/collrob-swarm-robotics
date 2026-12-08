@@ -6,14 +6,15 @@ from geometry_msgs.msg import Twist  # type: ignore
 
 
 class MovementController(Node):
-    def __init__(self):
-        super().__init__("movement_controller")
+    def __init__(self, **kwargs):
+        super().__init__("movement_controller", **kwargs)
 
         self.max_linear_speed = 0.4
 
         self.cmd_pub = self.create_publisher(Twist, "cmd_vel", 10)
 
-        self.create_subscription(String, "/robot_behavior", self.callback, 10)
+        # relative name: /robot_behavior for a single robot, /<ns>/robot_behavior in a swarm namespace
+        self.create_subscription(String, "robot_behavior", self.callback, 10)
 
         self.get_logger().info("MovementController READY (listens /robot_behavior → publishes /cmd_vel)")
 
@@ -43,7 +44,7 @@ class MovementController(Node):
             return
         
         self.cmd_pub.publish(twist)
-        self.get_logger().info(f"→ Sent TWIST for command: {cmd}")
+        self.get_logger().debug(f"→ Sent TWIST for command: {cmd}")  # 10 Hz per robot: debug, not info
         
 
 def main(args=None):

@@ -8,8 +8,8 @@ import random
 
 
 class SwarmRobot(Node):
-    def __init__(self):
-        super().__init__('swarm_robot')
+    def __init__(self, **kwargs):
+        super().__init__('swarm_robot', **kwargs)
 
         self.cmd_pub = self.create_publisher(String, 'high_level_cmd', 10)
         self.create_subscription(LaserScan, 'scan', self.scan_callback, 10)

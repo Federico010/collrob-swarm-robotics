@@ -12,10 +12,18 @@ from launch_ros.actions import Node  # type: ignore
 
 def generate_launch_description():
 
-    NUM_ROBOTS = 20
-    ROBOT_NODES = ["move.py", "swarm_robot.py", "main.py"]  
+    # NUM_ROBOTS=<n> (default 20, at most 20: the bridge config lists 20), SEED=<int> for repeatable spawn poses,
+    # SINGLE_PROCESS=0 for the old layout of three processes per robot
+    NUM_ROBOTS = int(os.environ.get("NUM_ROBOTS", "20"))
+    SINGLE_PROCESS = os.environ.get("SINGLE_PROCESS", "1") == "1"
+    if "SEED" in os.environ:
+        random.seed(int(os.environ["SEED"]))
+    ROBOT_NODES = ["move.py", "swarm_robot.py", "main.py"]
 
-    os.environ["IGN_GAZEBO_RENDER_ENGINE"] = "ogre"
+    # HEADLESS=1: Gazebo server only, the lidars rendered off-screen (EGL, ogre2), e.g. in a container or over SSH
+    headless = os.environ.get("HEADLESS", "0") == "1"
+    render_engine = "ogre2" if headless else "ogre"
+    os.environ["IGN_GAZEBO_RENDER_ENGINE"] = render_engine
 
     pkg_share = get_package_share_directory("collrob")
 
@@ -47,11 +55,12 @@ def generate_launch_description():
             "ign", "gazebo",
             "-r",
             "-v", "3",
+            *(["-s", "--headless-rendering"] if headless else []),
             world_path
         ],
         output="screen",
         additional_env={
-            "IGN_GAZEBO_RENDER_ENGINE": "ogre",
+            "IGN_GAZEBO_RENDER_ENGINE": render_engine,
             "GZ_SIM_RESOURCE_PATH": gz_resource_path
         }
     )
@@ -71,7 +80,7 @@ def generate_launch_description():
     # ======================================================================
     launch_elems = [
         SetEnvironmentVariable("GZ_SIM_RESOURCE_PATH", gz_resource_path),
-        SetEnvironmentVariable("IGN_GAZEBO_RENDER_ENGINE", "ogre"),
+        SetEnvironmentVariable("IGN_GAZEBO_RENDER_ENGINE", render_engine),
         gz_launch,
         ros_gz_bridge,
     ]
@@ -117,6 +126,8 @@ def generate_launch_description():
         )
         launch_elems.append(spawn_delayed)
 
+        if SINGLE_PROCESS:
+            continue
         robot_nodes = []
         for node_exec in ROBOT_NODES:
             node_name = node_exec.replace(".py", "_node")
@@ -142,5 +153,13 @@ def generate_launch_description():
             actions=[GroupAction(actions=robot_nodes)],
         )
         launch_elems.append(nodes_delayed)
+
+    if SINGLE_PROCESS:
+        # all the robots' nodes in one process (control/swarm_runner.py), started once the last robot is spawned
+        launch_elems.append(TimerAction(
+            period=SPAWN_DELAY_BASE + NUM_ROBOTS * SPAWN_DELAY_STEP + 2.0,
+            actions=[Node(package="collrob", executable="swarm_runner.py", name="swarm_runner", output="screen",
+                          parameters=[{"num_robots": NUM_ROBOTS}])],
+        ))
 
     return LaunchDescription(launch_elems)

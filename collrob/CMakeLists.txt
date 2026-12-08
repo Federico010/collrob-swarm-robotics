@@ -33,6 +33,7 @@ install(DIRECTORY config
 install(
   PROGRAMS
     control/main.py
+    control/swarm_runner.py
     sensors/collision_avoidance.py
     sensors/move.py
     sensors/wall_follower.py
