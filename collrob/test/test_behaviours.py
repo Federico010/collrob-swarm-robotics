@@ -78,8 +78,36 @@ def test_swarm_robot_keeps_one_move_for_the_whole_wakeup():
 
 
 def test_yaw_from_quaternion():
-    wf = load("sensors/wall_follower.py", "wf")
+    wf = load("sensors/cleaning_robot.py", "cr_yaw")   # the wall follower no longer needs odometry
 
     class Q:
         x, y, z, w = 0.0, 0.0, math.sin(0.6), math.cos(0.6)
     assert abs(wf.yaw_from_quaternion(Q) - 1.2) < 1e-9
+
+
+def wall_line(dist, normal):
+    """Ranges of an infinite straight wall at distance `dist` whose normal is at angle `normal` (robot frame)."""
+    def r(a):
+        c = math.cos(a - normal)
+        return dist / c if c > 0.05 and dist / c < 10 else math.inf
+    return r
+
+
+def test_wall_follower_measures_distance_and_direction():
+    wf = load("sensors/wall_follower.py", "wall_follower_mod")
+    m = scan(wall_line(0.7, -math.pi / 2 + math.radians(10)))         # wall on the right, robot turned 10 deg away
+    r = np.array(m.ranges); a = m.angle_min + m.angle_increment * np.arange(len(r))
+    dist, ang = wf.fit_wall(r, a, math.radians(-90), math.radians(-35), 1.5)
+    assert dist == pytest.approx(0.7, abs=0.02)
+    assert ang == pytest.approx(math.radians(10), abs=0.02)
+    assert wf.steer(dist, ang) == "forward" or wf.steer(dist, ang) == "veer_right"
+    assert wf.steer(0.25, 0.0) == "veer_left"                         # too close: steer away from the wall
+    assert wf.steer(0.9, 0.0) == "veer_right"                         # too far: steer towards it
+
+
+def test_cleaning_robot_reads_heading_error_on_the_wall():
+    cr = load("sensors/cleaning_robot.py", "cleaning_mod")
+    for err in (-8.0, 0.0, 5.0):
+        m = scan(wall_line(1.0, math.radians(err)))
+        r = np.array(m.ranges); a = m.angle_min + m.angle_increment * np.arange(len(r))
+        assert cr.front_wall_normal(r, a) == pytest.approx(math.radians(err), abs=0.01)

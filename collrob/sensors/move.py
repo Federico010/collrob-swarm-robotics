@@ -39,6 +39,22 @@ class MovementController(Node):
         elif cmd == "turn_slow_left":
             twist.linear.x = 0.0
             twist.angular.z = 0.5
+        elif cmd == "veer_left":          # arcs for closed-loop steering (wall following)
+            twist.linear.x = 0.35
+            twist.angular.z = 0.6
+        elif cmd == "veer_right":
+            twist.linear.x = 0.35
+            twist.angular.z = -0.6
+        elif cmd == "turn_fine_left":     # squaring up on a wall
+            twist.angular.z = 0.12
+        elif cmd == "turn_fine_right":
+            twist.angular.z = -0.12
+        elif cmd == "trim_left":          # small heading corrections while driving straight
+            twist.linear.x = 0.7
+            twist.angular.z = 0.15
+        elif cmd == "trim_right":
+            twist.linear.x = 0.7
+            twist.angular.z = -0.15
         else:
             self.get_logger().warn(f"Unknown command: {cmd}")
             return
@@ -50,9 +66,17 @@ class MovementController(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = MovementController()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    except Exception:
+        if rclpy.ok():   # errors after Ctrl-C / launch shutdown are expected: exit quietly
+            raise
+    finally:
+        node.destroy_node()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 if __name__ == "__main__":
     main()
